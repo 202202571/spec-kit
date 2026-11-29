@@ -50,7 +50,7 @@ Codex는 `$speckit-...`로 명령을 실행하는데, 생성된 `.agents/skills/
 | 관련 항목 | 상태 |
 |---|---|
 | #4954 | open, 담당자 없음 |
-| PR #4958 | open, draft, stale 표시. `base.py` 공통 경로에서 치환하는 방식이며 재작업 요청을 받음 |
+| PR #4958 | open (draft 아님, 11-29 확인), 11-17 stale 안내. `base.py` 공통 경로에서 치환하는 방식이며 재작업 요청을 받음 |
 | PR #3474 | 작성자가 닫음. 메인테이너가 정규식 추측 재작성에 반대하고 토큰 방식을 제안 |
 
 ## 3. 진행 상황
@@ -58,7 +58,8 @@ Codex는 `$speckit-...`로 명령을 실행하는데, 생성된 `.agents/skills/
 
 | 항목 | 상태 |
 |---|---|
-| 구현 | `fix/4954-codex-override`에 push. fork PR #2 open, 병합 보류 |
+| 구현 | fork PR #2를 11-29에 공통 브랜치로 병합(`70e98894`). **리뷰 전, 메인테이너 답변 전에 병합한 것으로 병합 규칙의 예외였다.** 업스트림에는 보내지 않음 |
+| 코드 리뷰 | 병합 후 심형섭이 PR #2에 리뷰 기록(Comment, 승인 아님). 코드 변경 요청 없음 |
 | 테스트 초안 4개 | `test/4954-hook-prefix-tests`에 push. 담당자 검토 필요, PR 만들기 전 |
 | 수동 재현 | 수정 전 버그 재현, 수정 후 `${command}` 확인 |
 
@@ -69,6 +70,21 @@ Codex는 `$speckit-...`로 명령을 실행하는데, 생성된 `.agents/skills/
 | `tests/integrations` | 31 failed, 3471 passed, 77 skipped | 31 failed, 3475 passed, 77 skipped |
 
 `tests/integrations`의 실패 테스트 이름은 전후가 같고 새 실패는 없다. `WinError 1314`(권한 없음) 오류 29건을 확인했으며 나머지 원인은 확인하지 않았다.
+
+### PR #2 리뷰 (11-29, 심형섭)
+**리뷰에 보고된 확인 결과** (AI 도구 사용과 본인이 직접 확인한 범위는 리뷰 본문에 구분되어 있다)
+- 백틱으로 감싼 `/{command}`: 코어 스킬 54건, bug·github 확장 포함 78건 → 수정 후 0건
+- 프리셋 덮어쓰기, 프로젝트 오버라이드, 코어 복원, upgrade, switch 경로도 수정 후 0건. 빠진 생성 경로는 찾지 못함
+- 수정 전후 생성 폴더 비교에서 달라진 줄은 훅 줄 78개뿐. claude, zcode, command-code, kimi 결과는 전후 동일
+- `tests/integrations`: 전후 모두 34 failed, 3468 passed, 77 skipped이고 실패 이름 동일(Windows 11, Python 3.12.10). 팀 기준선(31)과 3건 차이 나는 원인은 미확인
+- 고치지 않은 기존 프로젝트는 `specify integration upgrade codex`로 `--force` 없이 72건이 모두 바뀜. 78건과 대상 구성이 같은지는 확인 필요
+
+**별도로 대조한 것** (AI 도구, 김종훈 PC): 코어 54건(9개 스킬) → 0건, 번들 원본 78건이 `Command:`, `To execute:`, `Executing:` 각 26건, `zcode`·`command-code`가 `$` 접두사 도구로 등록된 것. 나머지는 다시 실행하지 않았다.
+
+**업스트림 PR 본문에 반영할 것**
+- [ ] 치환 범위: 줄 종류와 관계없이 백틱으로 감싼 `/{command}`를 모두 바꾼다. 서드파티 확장·프리셋에 같은 표기가 있으면 그것도 바뀐다.
+- [ ] 남는 범위: ZCode, Command Code(`$`), Kimi(`/skill:`)에는 `/{command}`가 남는다.
+- [ ] 기존 프로젝트는 `specify integration upgrade codex`가 필요하다. 검증 주체를 구분해 적는다.
 
 ## 4. 개발 환경 (Windows PowerShell)
 ```powershell
@@ -154,7 +170,7 @@ git show origin/docs/4954-team-notes:TEAM.md
 | 심형섭 | 재현 · 렌더 경로 추적 · 코드 리뷰 | (코드 수정 없음) | 재현 로그, 훅 렌더 경로 흐름도, 구현 PR 리뷰 |
 | 한상균 | 선례 · 영향 범위 · 토큰 치환 분석 | (방향에 따라) `fix/4954-hook-templates` | 선례 정리, 고정된 `/` 줄 목록, 토큰 치환 대상 분류 |
 | 남준혁 | 회귀 테스트 | `test/4954-hook-prefix-tests` | 테스트 보완, 수정 전 실패 → 수정 후 통과 증거, 전체 테스트 비교 |
-| 이윤기 | 연습 PR #5003 · Windows 검증 · 기록 | (#5003은 별도 브랜치) | #5003의 Bash·Python·PowerShell 수정, Windows 동작 검증, 메인 PR 체크리스트, Notion 주간 기록 |
+| 이윤기 | #5003 연습 · Windows 검증 · 기록 | (#5003은 `fix/5003-current-branch`, 연습용) | #5003의 Bash·Python·PowerShell 수정, Windows 동작 검증, 메인 PR 체크리스트, Notion 주간 기록 |
 
 수정하는 파일: 구현은 `src/specify_cli/integrations/codex/__init__.py`, 테스트는 `tests/integrations/test_integration_codex.py`.
 
@@ -179,11 +195,12 @@ git show origin/docs/4954-team-notes:TEAM.md
 **남준혁**
 - 테스트 초안 4개를 넘겨받아 직접 검토하고 보완한다(AI 도구로 작성한 초안).
 - 확인할 것: Codex 코어 스킬, `bug` 확장 스킬, URL·경로 유지, Claude 동작 유지.
-- 다른 통합까지 접두사를 검사할지 검토한다. 현재 범위는 Codex이므로 다른 통합은 **동작 유지 확인**만 하고, Kimi 문제는 메모로 남긴다.
+- 다른 통합까지 접두사를 검사할지 검토한다. 현재 범위는 Codex이므로 다른 통합은 **동작 유지 확인**만 하고, ZCode·Command Code·Kimi에 남는 문제는 메모로 남긴다.
 - 수정 전 실패 → 수정 후 통과를 기록하고, `tests/integrations` 전후의 **실패 테스트 이름 목록**을 비교한다.
 
 **이윤기**
-- 연습 PR #5003을 진행한다. 메인 이슈 브랜치와 섞지 않는다.
+- #5003은 **작업 감각을 익히는 연습 용도**로만 남긴다. 업스트림 PR은 올리지 않는다(같은 문제를 고치는 PR #5006이 11-29 확인 시점에 open). 메인 이슈 브랜치와 섞지 않는다.
+- 발표에도 연습 작업이며 업스트림 기여가 아니라고 밝힌다.
 - Windows PowerShell 5.1 환경에서 메인 수정의 수동 재현을 검증한다.
 - 업스트림 PR 전 체크리스트(변경 파일, trailer, AI 사용 공개, `TEAM.md`·`CLAUDE.md` 제외)를 만들고 확인한다.
 - 팀원에게 결과를 모아 Notion에 주간 기록을 남긴다.
